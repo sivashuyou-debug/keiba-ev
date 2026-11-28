@@ -85,7 +85,7 @@ function render(){
   if($('#only').checked)hs=hs.filter(h=>h.ev_win>=th()||(h.ev_plc!=null&&h.ev_plc>=th()));
   $('#main').innerHTML=`<div class="race">
    <h2>${r.venue}${r.race_no}R ${r.name}</h2>
-   <div class="cond">${r.post_time?r.post_time+'発走 / ':''}${r.surface}${r.distance??''}m / ${r.going} / ${r.horses.length}頭 ／ オッズ時刻 ${r.odds_time||'-'}${r.places===0?' ／ 複勝発売なし':''}</div>
+   <div class="cond">${r.post_time?r.post_time+'発走 / ':''}${r.surface}${r.distance??''}m / ${r.going} / ${r.horses.length}頭 ／ オッズ時刻 ${r.odds_time||'-'}${r.places===0?' ／ 複勝発売なし':(r.horses.every(h=>h.place_min==null)?' ／ 複勝オッズは発売開始後に表示（当日朝〜）':'')}</div>
    <table><thead><tr><th>単勝<br>オッズ</th><th>予想<br>勝率</th><th>単勝<br>期待値</th><th>複勝<br>オッズ</th><th>予想<br>複勝率</th><th>複勝<br>期待値</th></tr></thead><tbody>
    ${hs.map(h=>`<tr class="nm"><td colspan="6"><span class="waku w${h.waku}">${h.umaban}</span><b>${h.horse}</b><small>${h.sexage} ${h.jockey}${h.pop?' ・'+h.pop+'人気':''}${h.runs===0?' ・過去データなし':''}</small></td></tr><tr>
      <td>${fx(h.win_odds,1)}</td>
