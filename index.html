@@ -42,6 +42,7 @@ td.no{text-align:left}
 .sub{color:var(--sub);font-size:11px;display:block}
 .legend{color:var(--sub);font-size:12px;line-height:1.6;padding:0 16px 16px}
 .empty{padding:40px 16px;color:var(--sub);text-align:center}
+.live{display:inline-block;margin:2px 0 6px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;color:var(--ink);text-decoration:none;background:var(--card)}
 </style>
 </head>
 <body>
@@ -62,6 +63,7 @@ td.no{text-align:left}
   ・<b>複勝</b>：2026年の検証では、期待値が高い馬ほど実際の回収率も高くなりました（0.5以下→約52%、0.7〜0.8→約90%、0.85以上→約90〜100%）。複勝オッズの<b>下限</b>で計算しているので、実際の払戻はこれより多くなることがあります。<br>
   ・<b>単勝</b>：オッズ（みんなの予想）がすでに正確で、モデルを加えてもほとんど改善しませんでした。単勝の期待値は多くの馬が0.75〜0.85に集まり、差はほとんど参考になりません。<br>
   ・単勝オッズの下の「↓○○から」は、最初に記録したときより2割以上売れた（オッズが下がった）馬、「↑」は2割5分以上売れなくなった馬です。<br>
+  ・発走20分前からは、そのレースだけ約3分ごとに期待値を計算し直します（画面も1分ごとに自動で読み直し）。締切直前の数分の動きまでは反映できません。<br>
   ・確率は過去約1万レースから作った推定です。オッズは締切まで動くため、期待値も変わります。検証では、期待値1.0以上でも長い目で見て必ず勝てるという結果は出ていません。
 </div>
 <script>
@@ -81,7 +83,8 @@ function render(){
   if(!curVenue||!venues.includes(curVenue))curVenue=venues[0];
   $('#venues').innerHTML=venues.map(v=>`<button class="${v===curVenue?'on':''}" data-v="${v}" style="border:1px solid var(--line);background:${v===curVenue?'var(--ink)':'var(--card)'};color:${v===curVenue?'var(--bg)':'var(--ink)'};border-radius:8px;padding:6px 12px;font-size:14px;cursor:pointer">${v}</button>`).join('');
   const races=DATA.races.filter(r=>r.venue===curVenue);
-  if(!curRace||!races.find(r=>r.race_id===curRace))curRace=races[0]?.race_id;
+  if(!curRace||!races.find(r=>r.race_id===curRace)){const t=new Date().toTimeString().slice(0,5);
+    curRace=(races.find(r=>DATA.date===today()&&r.post_time&&r.post_time.padStart(5,'0')>=t)||races[0])?.race_id}
   $('#bar').innerHTML=races.map(r=>`<button class="${r.race_id===curRace?'on':''}" data-r="${r.race_id}">${r.race_no}R${hasValue(r)?'<span class="dot"></span>':''}</button>`).join('');
   const r=races.find(x=>x.race_id===curRace);
   if(!r){$('#main').innerHTML='<div class="empty">レースがありません</div>';return}
@@ -89,6 +92,7 @@ function render(){
   if($('#only').checked)hs=hs.filter(h=>h.ev_win>=th()||(h.ev_plc!=null&&h.ev_plc>=th()));
   $('#main').innerHTML=`<div class="race">
    <h2>${r.venue}${r.race_no}R ${r.name}</h2>
+   <a class="live" href="https://race.netkeiba.com/odds/index.html?race_id=${r.race_id}&type=b1" target="_blank" rel="noopener">最新オッズを見る（netkeiba）↗</a>
    <div class="cond">${r.post_time?r.post_time+'発走 / ':''}${r.surface}${r.distance??''}m / ${r.going} / ${r.horses.length}頭 ／ オッズ時刻 ${r.odds_time||'-'}${r.places===0?' ／ 複勝発売なし':(r.horses.every(h=>h.place_min==null)?' ／ 複勝オッズは発売開始後に表示（当日朝〜）':'')}</div>
    <table><thead><tr><th>単勝<br>オッズ</th><th>予想<br>勝率</th><th>単勝<br>期待値</th><th>複勝<br>オッズ</th><th>予想<br>複勝率</th><th>複勝<br>期待値</th></tr></thead><tbody>
    ${hs.map(h=>`<tr class="nm"><td colspan="6"><span class="waku w${h.waku}">${h.umaban}</span><b>${h.horse}</b><small>${h.sexage} ${h.jockey}${h.pop?' ・'+h.pop+'人気':''}${h.weight?' ・'+h.weight+'kg('+(h.weight_diff>0?'+':'')+h.weight_diff+')':''}${h.runs===0?' ・過去データなし':''}</small></td></tr><tr>
@@ -103,9 +107,12 @@ function render(){
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){curVenue=b.dataset.v;curRace=null}if(b.dataset.r)curRace=b.dataset.r;render()});
 $('#th').addEventListener('input',()=>{$('#thv').textContent=th().toFixed(2);render()});
 $('#only').addEventListener('change',render);
-fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{DATA=d;
-  const ds=d.date;$('#meta').textContent=`${ds.slice(0,4)}/${ds.slice(4,6)}/${ds.slice(6)} のレース ・ 更新 ${d.updated}`;render()})
- .catch(()=>{$('#meta').textContent='データがまだありません';$('#main').innerHTML='<div class="empty">データがまだありません</div>'});
+function today(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
+function load(){fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{DATA=d;
+  const ds=d.date;$('#meta').textContent=`${ds.slice(0,4)}/${ds.slice(4,6)}/${ds.slice(6)} のレース ・ 更新 ${d.updated}（自動で読み直します）`;render()})
+ .catch(()=>{if(!DATA){$('#meta').textContent='データがまだありません';$('#main').innerHTML='<div class="empty">データがまだありません</div>'}})}
+load();setInterval(load,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 </script>
 </body>
 </html>
