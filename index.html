@@ -55,7 +55,7 @@ td.no{text-align:left}
 <div class="venues" id="venues"></div>
 <div class="bar" id="bar"></div>
 <div class="ctrl">
-  <label>目安ライン 期待値 <b id="thv">0.90</b> 以上
+  <label>目安ライン 複勝期待値 <b id="thv">0.90</b> 以上
     <input type="range" id="th" min="0.7" max="1.2" step="0.05" value="0.9"></label>
   <label><input type="checkbox" id="only"> 目安ライン以上の馬だけ表示</label>
 </div>
@@ -80,7 +80,7 @@ function fx(v,d=2){return v==null?'-':v.toFixed(d)}
 function mv(h){if(!h.odds_first||h.odds_first===h.win_odds)return '';const r=h.win_odds/h.odds_first;
   if(r<=0.8)return `<span class="sub" style="color:var(--good)">↓${fx(h.odds_first,1)}から</span>`;
   if(r>=1.25)return `<span class="sub">↑${fx(h.odds_first,1)}から</span>`;return ''}
-function hasValue(r){return r.horses.some(h=>h.ev_win>=th()||(h.ev_plc!=null&&h.ev_plc>=th()))}
+function hasValue(r){return r.horses.some(h=>h.ev_plc!=null&&h.ev_plc>=th())}
 function render(){
   if(!DATA)return;
   const venues=[...new Set(DATA.races.map(r=>r.venue))];
@@ -94,7 +94,7 @@ function render(){
   if(!r){$('#main').innerHTML='<div class="empty">レースがありません</div>';return}
   let hs=[...r.horses];
   if(sortKey!=='umaban')hs.sort((a,b)=>{const x=a[sortKey],y=b[sortKey];if(x==null)return 1;if(y==null)return -1;return (x-y)*sortDir});
-  if($('#only').checked)hs=hs.filter(h=>h.ev_win>=th()||(h.ev_plc!=null&&h.ev_plc>=th()));
+  if($('#only').checked)hs=hs.filter(h=>h.ev_plc!=null&&h.ev_plc>=th());
   $('#main').innerHTML=`<div class="race">
    <h2>${r.venue}${r.race_no}R ${r.name}</h2>
    ${r.jra?`<form method="post" action="https://www.jra.go.jp/JRADB/accessO.html" target="_blank" style="display:inline"><input type="hidden" name="cname" value="${r.jra}"><button type="submit" class="live">最新オッズを見る（JRA公式）↗</button></form>`:`<a class="live" href="https://race.netkeiba.com/odds/index.html?race_id=${r.race_id}&type=b1" target="_blank" rel="noopener">オッズを見る（netkeiba）↗</a>`}
@@ -104,7 +104,7 @@ function render(){
    ${hs.map(h=>`<tr class="nm"><td colspan="6"><span class="waku w${h.waku}">${h.umaban}</span><b>${h.horse}</b><small>${h.sexage} ${h.jockey}${h.pop?' ・'+h.pop+'人気':''}${h.weight?' ・'+h.weight+'kg('+(h.weight_diff>0?'+':'')+h.weight_diff+')':''}${h.runs===0?' ・過去データなし':''}</small></td></tr><tr>
      <td>${fx(h.win_odds,1)}${mv(h)}</td>
      <td>${pct(h.p_win)}<span class="sub">市場${pct(h.mkt_win)}</span></td>
-     <td><span class="ev ${evCls(h.ev_win)}">${fx(h.ev_win)}</span></td>
+     <td><span class="ev low">${fx(h.ev_win)}</span></td>
      <td>${h.place_min?fx(h.place_min,1):'-'}<span class="sub">${h.place_max?'〜'+fx(h.place_max,1):''}</span></td>
      <td>${pct(h.p_plc)}</td>
      <td><span class="ev ${evCls(h.ev_plc)}">${fx(h.ev_plc)}</span></td></tr>`).join('')}
