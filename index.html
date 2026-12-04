@@ -112,7 +112,7 @@ function render(){
 }
 document.addEventListener('click',e=>{const h=e.target.closest('[data-s]');if(h){const k=h.dataset.s;
   if(k==='umaban'){sortKey='umaban';sortDir=1}else if(sortKey===k)sortDir=-sortDir;else{sortKey=k;sortDir=-1}render();return}
-  const b=e.target.closest('button');if(!b||b.type==='submit')return;if(b.dataset.v){curVenue=b.dataset.v;curRace=null}if(b.dataset.r)curRace=b.dataset.r;render()});
+  const b=e.target.closest('button');if(!b||b.closest('form'))return;if(b.dataset.v){curVenue=b.dataset.v;curRace=null}if(b.dataset.r)curRace=b.dataset.r;render()});
 $('#th').addEventListener('input',()=>{$('#thv').textContent=th().toFixed(2);render()});
 $('#only').addEventListener('change',render);
 function today(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
