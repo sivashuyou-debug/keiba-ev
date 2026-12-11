@@ -37,7 +37,7 @@ td.no{text-align:left}
 .w1{background:#fff;color:#000}.w2{background:#222;color:#fff}.w3{background:#e33;color:#fff}.w4{background:#36c;color:#fff}.w5{background:#fd3;color:#000}.w6{background:#3a5;color:#fff}.w7{background:#f93;color:#000}.w8{background:#f8c;color:#000}
 .ev{font-weight:700;border-radius:6px;padding:2px 6px}
 .ev.good{background:var(--good-bg);color:var(--good)}
-.ev.great{background:var(--great-bg);color:var(--good)}
+.ev.over{color:#b26a00;font-weight:600;text-decoration:underline dotted}
 .ev.low{color:var(--bad);font-weight:500}
 .sub{color:var(--sub);font-size:11px;display:block}
 .legend{color:var(--sub);font-size:12px;line-height:1.6;padding:0 16px 16px}
@@ -57,12 +57,15 @@ td.no{text-align:left}
 <div class="ctrl">
   <label>目安ライン 複勝期待値 <b id="thv">0.90</b> 以上
     <input type="range" id="th" min="0.7" max="1.2" step="0.05" value="0.9"></label>
-  <label><input type="checkbox" id="only"> 目安ライン以上の馬だけ表示</label>
+  <label><b id="hiv">1.00</b> 未満
+    <input type="range" id="hi" min="0.9" max="1.5" step="0.05" value="1.0"></label>
+  <label><input type="checkbox" id="only"> 目安ラインに入る馬だけ表示</label>
 </div>
 <main id="main"></main>
 <div class="legend">
   <b>見かた</b>：期待値＝予想確率×オッズ。1.00なら「100円賭けると平均100円戻る」計算です。<br>
   ・<b>複勝</b>：2026年の検証では、期待値が高い馬ほど実際の回収率も高くなりました（0.5以下→約52%、0.7〜0.8→約90%、0.85以上→約90〜100%）。複勝オッズの<b>下限</b>で計算しているので、実際の払戻はこれより多くなることがあります。<br>
+  ・<b>目安ライン</b>：複勝期待値<b>0.90以上1.00未満</b>（緑）。2023〜2026年の検証（最終オッズで計算）で、この帯の回収率がいちばん良かったため（2026年は約103%。ただし年によって87〜106%と上下）。1.00以上（下線つきの橙）はかえって成績が不安定でした。右のつまみを一番右にすると上限なしになります。<br>
   ・<b>単勝</b>：オッズ（みんなの予想）がすでに正確で、モデルを加えてもほとんど改善しませんでした。単勝の期待値は多くの馬が0.75〜0.85に集まり、差はほとんど参考になりません。<br>
   ・単勝オッズの下の「↓○○から」は、最初に記録したときより2割以上売れた（オッズが下がった）馬、「↑」は2割5分以上売れなくなった馬です。<br>
   ・表の見出し（単勝オッズ・期待値など）を押すと高い順に並び替え、もう一度押すと低い順になります。<br>
@@ -74,13 +77,15 @@ const $=s=>document.querySelector(s);
 let DATA=null, curVenue=null, curRace=null, sortKey='umaban', sortDir=1;
 const SORTS={umaban:'馬番',win_odds:'単勝 オッズ',p_win:'予想 勝率',ev_win:'単勝 期待値',place_min:'複勝 オッズ',p_plc:'予想 複勝率',ev_plc:'複勝 期待値'};
 const th=()=>parseFloat($('#th').value);
-function evCls(v){if(v==null)return 'low';const t=th();return v>=t+0.2?'great':v>=t?'good':'low'}
+const hi=()=>{const v=parseFloat($('#hi').value);return v>=1.5?Infinity:v};
+const inLine=v=>v!=null&&v>=th()&&v<hi();
+function evCls(v){if(v==null)return 'low';return inLine(v)?'good':v>=hi()?'over':'low'}
 function pct(v){return v==null?'-':(v*100).toFixed(v<0.1?1:0)+'%'}
 function fx(v,d=2){return v==null?'-':v.toFixed(d)}
 function mv(h){if(!h.odds_first||h.odds_first===h.win_odds)return '';const r=h.win_odds/h.odds_first;
   if(r<=0.8)return `<span class="sub" style="color:var(--good)">↓${fx(h.odds_first,1)}から</span>`;
   if(r>=1.25)return `<span class="sub">↑${fx(h.odds_first,1)}から</span>`;return ''}
-function hasValue(r){return r.horses.some(h=>h.ev_plc!=null&&h.ev_plc>=th())}
+function hasValue(r){return r.horses.some(h=>inLine(h.ev_plc))}
 function render(){
   if(!DATA)return;
   const venues=[...new Set(DATA.races.map(r=>r.venue))];
@@ -94,7 +99,7 @@ function render(){
   if(!r){$('#main').innerHTML='<div class="empty">レースがありません</div>';return}
   let hs=[...r.horses];
   if(sortKey!=='umaban')hs.sort((a,b)=>{const x=a[sortKey],y=b[sortKey];if(x==null)return 1;if(y==null)return -1;return (x-y)*sortDir});
-  if($('#only').checked)hs=hs.filter(h=>h.ev_plc!=null&&h.ev_plc>=th());
+  if($('#only').checked)hs=hs.filter(h=>inLine(h.ev_plc));
   $('#main').innerHTML=`<div class="race">
    <h2>${r.venue}${r.race_no}R ${r.name}</h2>
    ${r.jra?`<form method="post" action="https://www.jra.go.jp/JRADB/accessO.html" target="_blank" style="display:inline"><input type="hidden" name="cname" value="${r.jra}"><button type="submit" class="live">最新オッズを見る（JRA公式）↗</button></form>`:`<a class="live" href="https://race.netkeiba.com/odds/index.html?race_id=${r.race_id}&type=b1" target="_blank" rel="noopener">オッズを見る（netkeiba）↗</a>`}
@@ -114,6 +119,7 @@ document.addEventListener('click',e=>{const h=e.target.closest('[data-s]');if(h)
   if(k==='umaban'){sortKey='umaban';sortDir=1}else if(sortKey===k)sortDir=-sortDir;else{sortKey=k;sortDir=-1}render();return}
   const b=e.target.closest('button');if(!b||b.closest('form'))return;if(b.dataset.v){curVenue=b.dataset.v;curRace=null}if(b.dataset.r)curRace=b.dataset.r;render()});
 $('#th').addEventListener('input',()=>{$('#thv').textContent=th().toFixed(2);render()});
+$('#hi').addEventListener('input',()=>{$('#hiv').textContent=hi()===Infinity?'上限なし':hi().toFixed(2);render()});
 $('#only').addEventListener('change',render);
 function today(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
 function load(){fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{DATA=d;
