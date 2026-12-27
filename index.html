@@ -24,6 +24,7 @@ main{padding:8px 12px 40px}
 .race{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
 .race h2{font-size:16px;margin:0}
 .post{font-size:16px;font-weight:700;margin:2px 0 6px;line-height:1.2}.post b{font-size:32px;font-weight:800;margin-right:4px;font-variant-numeric:tabular-nums}
+#upd{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:3;border:0;border-radius:999px;background:#1f5fbf;color:#fff;font-size:16px;font-weight:700;padding:13px 20px;box-shadow:0 2px 10px #0005;cursor:pointer}#upd:disabled{opacity:.75}
 .race .cond{color:var(--sub);font-size:12px;margin:2px 0 8px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{font-size:11px;color:var(--sub);font-weight:600;text-align:right;padding:4px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -41,7 +42,7 @@ td.no{text-align:left}
 .ev.over{color:#b26a00;font-weight:600;text-decoration:underline dotted}
 .ev.low{color:var(--bad);font-weight:500}
 .sub{color:var(--sub);font-size:11px;display:block}
-.legend{color:var(--sub);font-size:12px;line-height:1.6;padding:0 16px 16px}
+.legend{color:var(--sub);font-size:12px;line-height:1.6;padding:0 16px 84px}
 .empty{padding:40px 16px;color:var(--sub);text-align:center}
 .sortable{cursor:pointer;text-decoration:underline dotted;white-space:nowrap}
 .sortnote{font-size:12px;color:var(--sub,#888);margin:2px 0 4px}.sreset{font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer;margin-left:6px}
@@ -64,6 +65,7 @@ td.no{text-align:left}
   <label><input type="checkbox" id="fin" checked> 直前の下がりを見込んで判定（発走約20分前から）</label>
 </div>
 <main id="main"></main>
+<button id="upd" type="button">↻ 更新</button>
 <div class="legend">
   <b>見かた</b>：期待値＝予想確率×オッズ。1.00なら「100円賭けると平均100円戻る」計算です。<br>
   ・<b>複勝</b>：2026年の検証では、期待値が高い馬ほど実際の回収率も高くなりました（0.5以下→約52%、0.7〜0.8→約90%、0.85以上→約90〜100%）。複勝オッズの<b>下限</b>で計算しているので、実際の払戻はこれより多くなることがあります。<br>
@@ -134,9 +136,9 @@ $('#hi').addEventListener('input',()=>{$('#hiv').textContent=hi()===Infinity?'�
 $('#only').addEventListener('change',render);
 $('#fin').addEventListener('change',render);
 function today(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
-function load(){fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{DATA=d;
+function load(){return fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{DATA=d;
   const ds=d.date;$('#meta').textContent=`${ds.slice(0,4)}/${ds.slice(4,6)}/${ds.slice(6)} のレース ・ 更新 ${d.updated}（自動で読み直します）`;render();
-  if(back){const s=back;back=null;$('#bar').scrollLeft=s.x;if(s.r===curRace)scrollTo(0,s.y)}save()})
+  if(back){const s=back;back=null;$('#bar').scrollLeft=s.x;if(s.r===curRace)scrollTo(0,s.y)}save();return true})
  .catch(()=>{if(!DATA){$('#meta').textContent='データがまだありません';$('#main').innerHTML='<div class="empty">データがまだありません</div>'}})}
 // 読み込み直しても、見ていたレース・並び順・つまみ・位置をそのまま戻す（タブを閉じるまで）
 let back=null;
@@ -146,6 +148,10 @@ if(back){history.scrollRestoration='manual';curVenue=back.v;curRace=back.r;if(SO
   $('#th').value=back.th;$('#hi').value=back.hi;$('#only').checked=back.only;$('#fin').checked=back.fin;
   $('#thv').textContent=th().toFixed(2);$('#hiv').textContent=hi()===Infinity?'上限なし':hi().toFixed(2)}
 addEventListener('pagehide',save);
+// 更新ボタン：今の画面のまま、公開されている最新の数字を読み直す
+$('#upd').addEventListener('click',async e=>{e.stopPropagation();const u=$('#upd'),old=DATA?.updated;u.disabled=true;u.textContent='読み込み中…';
+  const ok=await load();u.textContent=!ok?'読めませんでした':DATA.updated===old?`最新です（${old.slice(11)}）`:`更新しました（${DATA.updated.slice(11)}）`;
+  setTimeout(()=>{u.disabled=false;u.textContent='↻ 更新'},2000)});
 load();setInterval(load,60000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else load()});
 </script>
