@@ -135,10 +135,19 @@ $('#only').addEventListener('change',render);
 $('#fin').addEventListener('change',render);
 function today(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
 function load(){fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{DATA=d;
-  const ds=d.date;$('#meta').textContent=`${ds.slice(0,4)}/${ds.slice(4,6)}/${ds.slice(6)} のレース ・ 更新 ${d.updated}（自動で読み直します）`;render()})
+  const ds=d.date;$('#meta').textContent=`${ds.slice(0,4)}/${ds.slice(4,6)}/${ds.slice(6)} のレース ・ 更新 ${d.updated}（自動で読み直します）`;render();
+  if(back){const s=back;back=null;$('#bar').scrollLeft=s.x;if(s.r===curRace)scrollTo(0,s.y)}save()})
  .catch(()=>{if(!DATA){$('#meta').textContent='データがまだありません';$('#main').innerHTML='<div class="empty">データがまだありません</div>'}})}
+// 読み込み直しても、見ていたレース・並び順・つまみ・位置をそのまま戻す（タブを閉じるまで）
+let back=null;
+function save(){if(!DATA||back)return;try{sessionStorage.setItem('view',JSON.stringify({v:curVenue,r:curRace,k:sortKey,d:sortDir,th:$('#th').value,hi:$('#hi').value,only:$('#only').checked,fin:$('#fin').checked,y:scrollY,x:$('#bar').scrollLeft}))}catch(e){}}
+try{back=JSON.parse(sessionStorage.getItem('view'))}catch(e){}
+if(back){history.scrollRestoration='manual';curVenue=back.v;curRace=back.r;if(SORTS[back.k]){sortKey=back.k;sortDir=back.d}
+  $('#th').value=back.th;$('#hi').value=back.hi;$('#only').checked=back.only;$('#fin').checked=back.fin;
+  $('#thv').textContent=th().toFixed(2);$('#hiv').textContent=hi()===Infinity?'上限なし':hi().toFixed(2)}
+addEventListener('pagehide',save);
 load();setInterval(load,60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else load()});
 </script>
 </body>
 </html>
