@@ -23,6 +23,7 @@ h1{font-size:18px;margin:0 0 2px}
 main{padding:8px 12px 40px}
 .race{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
 .race h2{font-size:16px;margin:0}
+.post{font-size:16px;font-weight:700;margin:2px 0 6px;line-height:1.2}.post b{font-size:32px;font-weight:800;margin-right:4px;font-variant-numeric:tabular-nums}
 .race .cond{color:var(--sub);font-size:12px;margin:2px 0 8px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{font-size:11px;color:var(--sub);font-weight:600;text-align:right;padding:4px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -111,9 +112,9 @@ function render(){
   if(sortKey!=='umaban')hs.sort((a,b)=>{const val=h=>sortKey==='ev_plc'?evOf(h):h[sortKey];const x=val(a),y=val(b);if(x==null)return 1;if(y==null)return -1;return (x-y)*sortDir});
   if($('#only').checked)hs=hs.filter(h=>inLine(evOf(h)));
   $('#main').innerHTML=`<div class="race">
-   <h2>${r.venue}${r.race_no}R ${r.name}</h2>
+   <h2>${r.venue}${r.race_no}R ${r.name}</h2>${r.post_time?`<div class="post"><b>${r.post_time}</b>発走</div>`:''}
    ${r.jra?`<form method="post" action="https://www.jra.go.jp/JRADB/accessO.html" target="_blank" style="display:inline"><input type="hidden" name="cname" value="${r.jra}"><button type="submit" class="live">最新オッズを見る（JRA公式）↗</button></form>`:`<a class="live" href="https://race.netkeiba.com/odds/index.html?race_id=${r.race_id}&type=b1" target="_blank" rel="noopener">オッズを見る（netkeiba）↗</a>`}
-   <div class="cond">${r.post_time?r.post_time+'発走 / ':''}${r.surface}${r.distance??''}m / ${r.going} / ${r.horses.length}頭 ／ オッズ時刻 ${r.odds_time||'-'}${r.places===0?' ／ 複勝発売なし':(r.horses.every(h=>h.place_min==null)?' ／ 複勝オッズは発売開始後に表示（当日朝〜）':'')}</div>
+   <div class="cond">${r.surface}${r.distance??''}m / ${r.going} / ${r.horses.length}頭 ／ オッズ時刻 ${r.odds_time||'-'}${r.places===0?' ／ 複勝発売なし':(r.horses.every(h=>h.place_min==null)?' ／ 複勝オッズは発売開始後に表示（当日朝〜）':'')}</div>
    <div class="sortnote">並び順：${SORTS[sortKey]}${sortKey==='umaban'?'':(sortDir<0?'（高い順）':'（低い順）')}　<button data-s="umaban" class="sreset">馬番順に戻す</button></div>
    <table><thead><tr>${['win_odds','p_win','ev_win','place_min','p_plc','ev_plc'].map(k=>`<th data-s="${k}" class="sortable">${SORTS[k].replace(' ','<br>')}${sortKey===k?(sortDir<0?'▼':'▲'):''}</th>`).join('')}</tr></thead><tbody>
    ${hs.map(h=>`<tr class="nm"><td colspan="6"><span class="waku w${h.waku}">${h.umaban}</span><b>${h.horse}</b><small>${h.sexage} ${h.jockey}${h.pop?' ・'+h.pop+'人気':''}${h.weight?' ・'+h.weight+'kg('+(h.weight_diff>0?'+':'')+h.weight_diff+')':''}${h.runs===0?' ・過去データなし':''}</small></td></tr><tr>
